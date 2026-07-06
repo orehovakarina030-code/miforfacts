@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель · Миф / Факт</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: #f0f4fa;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .login-box, .admin-container {
+            background: white;
+            padding: 40px;
+            border-radius: 32px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 1000px;
+            width: 100%;
+            text-align: center;
+        }
+        .login-box h2 {
+            margin-bottom: 20px;
+            color: #1f3b54;
+        }
+        .login-box input {
+            width: 100%;
+            padding: 14px 20px;
+            border: 2px solid #cbdae8;
+            border-radius: 40px;
+            font-size: 1rem;
+            margin-bottom: 16px;
+        }
+        .login-box button {
+            width: 100%;
+            padding: 14px;
+            background: #2b5a7a;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .login-box button:hover { background: #1f4b6e; }
+        .error { color: #c0392b; margin-top: 10px; }
+        .hidden { display: none !important; }
+
+        .admin-container {
+            text-align: left;
+            max-width: 1000px;
+        }
+        .admin-container h2 {
+            color: #1f3b54;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+        .admin-table th {
+            text-align: left;
+            padding: 8px 12px;
+            background: #eef2f7;
+            border-radius: 12px;
+            font-weight: 600;
+            color: #1f3b54;
+        }
+        .admin-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #eef2f7;
+        }
+        .admin-table .errors { font-weight: 700; color: #c0392b; }
+        .admin-table .correct { font-weight: 700; color: #1d7a44; }
+        .download-btn {
+            margin-top: 16px;
+            padding: 10px 24px;
+            background: #2b5a7a;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .download-btn:hover { background: #1f4b6e; }
+        .clear-btn {
+            margin-left: 10px;
+            padding: 10px 24px;
+            background: #c0392b;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .clear-btn:hover { background: #a93226; }
+        .stats-info {
+            margin: 12px 0;
+            padding: 12px;
+            background: #eef2f7;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            color: #1f3b54;
+        }
+        .back-link {
+            display: inline-block;
+            margin-top: 16px;
+            color: #2b5a7a;
+            text-decoration: none;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .log-container {
+            max-height: 350px;
+            overflow-y: auto;
+            border: 1px solid #eef2f7;
+            border-radius: 16px;
+            padding: 8px;
+            margin-top: 8px;
+        }
+        .log-container table {
+            font-size: 0.85rem;
+        }
+        .log-container td {
+            max-width: 200px;
+            word-break: break-word;
+        }
+        .mode-info {
+            display: inline-block;
+            padding: 2px 14px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .mode-info.solo {
+            background: #d9e6f2;
+            color: #1f3b54;
+        }
+        .mode-info.teams {
+            background: #fce4e4;
+            color: #8b0000;
+        }
+        @media (max-width: 600px) {
+            .login-box, .admin-container { padding: 20px; }
+            .log-container td { max-width: 100px; font-size: 0.75rem; }
+            .admin-table { font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Форма входа -->
+<div id="loginForm" class="login-box">
+    <h2>🔒 Админ-панель</h2>
+    <p style="color: #7f8c8d; margin-bottom: 20px;">Введите пароль для доступа к статистике</p>
+    <input type="password" id="passwordInput" placeholder="Введите пароль" onkeydown="if(event.key==='Enter') checkPassword()">
+    <button onclick="checkPassword()">Войти</button>
+    <div id="loginError" class="error"></div>
+</div>
+
+<!-- Админ-контент -->
+<div id="adminContent" class="admin-container hidden">
+    <h2>📊 Статистика игры «Миф / Факт»</h2>
+
+    <div class="stats-info" id="statsInfo">
+        Данные загружаются...
+    </div>
+
+    <h3 style="font-size: 1rem; color: #1f3b54; margin-top: 16px;">📈 Результаты команд</h3>
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>Команда / Игрок</th>
+                <th>✅ Правильно</th>
+                <th>❌ Ошибки</th>
+                <th>📊 Всего</th>
+                <th>🎯 % правильных</th>
+                <th>📈 Прогресс</th>
+            </tr>
+        </thead>
+        <tbody id="adminBody">
+            <tr><td colspan="6" style="text-align:center; color:#8aaac9;">Нет данных</td></tr>
+        </tbody>
+    </table>
+
+    <h3 style="font-size: 1rem; color: #1f3b54; margin-top: 24px;">📝 Детальный лог ответов</h3>
+    <div class="log-container">
+        <table class="admin-table" id="logTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Команда</th>
+                    <th>Утверждение</th>
+                    <th>Тип</th>
+                    <th>Выбор</th>
+                    <th>Результат</th>
+                </tr>
+            </thead>
+            <tbody id="logBody">
+                <tr><td colspan="6" style="text-align:center; color:#8aaac9;">Нет данных</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div style="margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px;">
+        <button class="download-btn" id="downloadStatsBtn">📥 Скачать статистику (CSV)</button>
+        <button class="clear-btn" id="clearStatsBtn">🗑️ Очистить статистику</button>
+    </div>
+
+    <a href="./" class="back-link">← Вернуться к игре</a>
+</div>
+
+<script>
+    // ============================================================
+    // ПАРОЛЬ (можно изменить)
+    // ============================================================
+    const ADMIN_PASSWORD = 'tim2801_2019';
+
+    function checkPassword() {
+        const password = document.getElementById('passwordInput').value;
+        if (password === ADMIN_PASSWORD) {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('adminContent').classList.remove('hidden');
+            loadAndDisplayStats();
+        } else {
+            document.getElementById('loginError').textContent = '❌ Неверный пароль!';
+            document.getElementById('passwordInput').value = '';
+        }
+    }
+
+    function loadAndDisplayStats() {
+        const saved = localStorage.getItem('mifFaktStats');
+        if (!saved) {
+            document.getElementById('statsInfo').innerHTML = '📭 Статистика пока не сохранена. Сыграйте хотя бы одну игру.';
+            document.getElementById('adminBody').innerHTML =
+                `<tr><td colspan="6" style="text-align:center; color:#8aaac9;">Нет данных</td></tr>`;
+            document.getElementById('logBody').innerHTML =
+                `<tr><td colspan="6" style="text-align:center; color:#8aaac9;">Нет данных</td></tr>`;
+            return;
+        }
+
+        try {
+            const data = JSON.parse(saved);
+            const scores = data.scores || {};
+            const log = data.log || [];
+            const teams = data.teams || ['Команда 1', 'Команда 2'];
+            const seed = data.seed || '—';
+            const date = data.date ? new Date(data.date).toLocaleString() : '—';
+
+            // Определяем режим по количеству уникальных команд в логе
+            const uniqueTeams = [...new Set(log.map(item => item.team))];
+            const mode = uniqueTeams.length > 1 ? 'teams' : 'solo';
+            const modeLabel = mode === 'teams' ? '👥 Две команды' : '👤 Один игрок';
+            const totalCards = log.length;
+            const questionsPerTeam = mode === 'teams' ? Math.ceil(totalCards / 2) : totalCards;
+
+            document.getElementById('statsInfo').innerHTML = `
+                🗓️ Дата: ${date}<br>
+                🔢 Seed: ${seed}<br>
+                👥 Команды: ${teams.join(', ')}<br>
+                📝 Всего ответов: ${log.length}<br>
+                🎮 Режим: <span class="mode-info ${mode}">${modeLabel}</span>
+                ${mode === 'teams' ? `<br>📊 Каждая команда ответила на ${questionsPerTeam} вопросов` : ''}
+                <br>📌 Всего карточек в игре: ${totalCards}
+            `;
+
+            let html = '';
+            teams.forEach(team => {
+                const s = scores[team] || { correct: 0, errors: 0, total: 0 };
+                const pct = s.total > 0 ? Math.round((s.correct / s.total) * 100) : 0;
+                // Прогресс относительно вопросов команды
+                const progressPct = mode === 'teams' && questionsPerTeam > 0
+                    ? Math.round((s.total / questionsPerTeam) * 100)
+                    : Math.round((s.total / totalCards) * 100);
+                html += `
+                    <tr>
+                        <td><strong>${team}</strong></td>
+                        <td class="correct">${s.correct}</td>
+                        <td class="errors">${s.errors}</td>
+                        <td>${s.total}</td>
+                        <td>${pct}%</td>
+                        <td>${Math.min(progressPct, 100)}%</td>
+                    </tr>
+                `;
+            });
+            if (!html) {
+                html = `<tr><td colspan="6" style="text-align:center; color:#8aaac9;">Нет данных</td></tr>`;
+            }
+            document.getElementById('adminBody').innerHTML = html;
+
+            // Детальный лог
+            let logHtml = '';
+            log.forEach((item, index) => {
+                const resultText = item.isCorrect ? '✅ Верно' : '❌ Ошибка';
+                const typeLabel = item.type === 'myth' ? 'Миф' : 'Факт';
+                const choiceLabel = item.choice === 'myth' ? 'Миф' : 'Факт';
+                const statement = (item.statement || '—').substring(0, 60) + (item.statement && item.statement.length > 60 ? '…' : '');
+                logHtml += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${item.team || '—'}</td>
+                        <td title="${item.statement || '—'}">${statement}</td>
+                        <td>${typeLabel}</td>
+                        <td>${choiceLabel}</td>
+                        <td>${resultText}</td>
+                    </tr>
+                `;
+            });
+            if (!logHtml) {
+                logHtml = `<tr><td colspan="6" style="text-align:center; color:#8aaac9;">Нет данных</td></tr>`;
+            }
+            document.getElementById('logBody').innerHTML = logHtml;
+
+        } catch(e) {
+            document.getElementById('statsInfo').innerHTML = '⚠️ Ошибка загрузки данных: ' + e.message;
+        }
+    }
+
+    // ============================================================
+    // СКАЧИВАНИЕ CSV
+    // ============================================================
+    function downloadCSV() {
+        const saved = localStorage.getItem('mifFaktStats');
+        if (!saved) {
+            alert('Нет данных для скачивания.');
+            return;
+        }
+
+        try {
+            const data = JSON.parse(saved);
+            const scores = data.scores || {};
+            const log = data.log || [];
+            const teams = data.teams || ['Команда 1', 'Команда 2'];
+            const date = data.date || new Date().toISOString();
+
+            const uniqueTeams = [...new Set(log.map(item => item.team))];
+            const mode = uniqueTeams.length > 1 ? 'teams' : 'solo';
+            const totalCards = log.length;
+            const questionsPerTeam = mode === 'teams' ? Math.ceil(totalCards / 2) : totalCards;
+
+            let csv = 'Итоговая статистика:\n';
+            csv += `Режим: ${mode === 'teams' ? 'Две команды' : 'Один игрок'}\n`;
+            csv += `Всего вопросов: ${totalCards}\n`;
+            if (mode === 'teams') {
+                csv += `Вопросов на команду: ${questionsPerTeam}\n`;
+            }
+            csv += '\nКоманда,Правильно,Ошибки,Всего,% правильных,Прогресс (%)\n';
+            teams.forEach(team => {
+                const s = scores[team] || { correct: 0, errors: 0, total: 0 };
+                const pct = s.total > 0 ? Math.round((s.correct / s.total) * 100) : 0;
+                const progressPct = mode === 'teams' && questionsPerTeam > 0
+                    ? Math.round((s.total / questionsPerTeam) * 100)
+                    : Math.round((s.total / totalCards) * 100);
+                csv += `"${team}",${s.correct},${s.errors},${s.total},${pct}%,${Math.min(progressPct, 100)}%\n`;
+            });
+
+            csv += '\nДетальный лог:\n';
+            csv += '№,Команда,Утверждение,Тип,Выбор,Результат\n';
+            log.forEach((item, index) => {
+                const resultText = item.isCorrect ? 'Верно' : 'Ошибка';
+                const typeLabel = item.type === 'myth' ? 'Миф' : 'Факт';
+                const choiceLabel = item.choice === 'myth' ? 'Миф' : 'Факт';
+                const statement = (item.statement || '—').replace(/"/g, '""');
+                csv += `${index + 1},"${item.team || '—'}","${statement}","${typeLabel}","${choiceLabel}","${resultText}"\n`;
+            });
+
+            csv += `\nДата: ${new Date(date).toLocaleString()}\n`;
+            csv += `Seed: ${data.seed || '—'}\n`;
+
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            const dateStr = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
+            link.download = `statistika_mif_fakt_${dateStr}.csv`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+
+        } catch(e) {
+            alert('Ошибка при создании CSV: ' + e.message);
+        }
+    }
+
+    function clearStats() {
+        if (confirm('Вы уверены, что хотите очистить всю статистику?')) {
+            localStorage.removeItem('mifFaktStats');
+            loadAndDisplayStats();
+            alert('Статистика очищена.');
+        }
+    }
+
+    document.getElementById('downloadStatsBtn').addEventListener('click', downloadCSV);
+    document.getElementById('clearStatsBtn').addEventListener('click', clearStats);
+
+    // Нажатие Enter в поле пароля
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            const passwordInput = document.getElementById('passwordInput');
+            if (document.activeElement === passwordInput) {
+                checkPassword();
+            }
+        }
+    });
+</script>
+</body>
+</html>
